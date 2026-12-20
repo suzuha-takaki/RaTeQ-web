@@ -356,7 +356,9 @@
     }
   }
   .info h1 {
-    font: 600 15px/1.3 "IBM Plex Sans", sans-serif;
+    font:
+      600 15px/1.3 "IBM Plex Sans",
+      sans-serif;
     letter-spacing: normal;
     color: var(--accent);
   }
@@ -605,4 +607,11 @@
     text-align: right;
     font-size: 11px;
   }
+}
+
+#rateq [data-severity="error"] {
+  color: light-dark(#b42318, #ff8585);
+}
+#rateq [data-severity="warning"] {
+  color: light-dark(#806000, #facc15);
 }

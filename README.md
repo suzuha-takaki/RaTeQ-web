@@ -30,6 +30,11 @@ I'd like to thank the maintainers and contributors of:
 
 Thanks also to the authors and contributors of the other open-source libraries RaTeQ Web depends on.
 
+## License
+
+RaTeQ Web is licensed under the [MIT License](LICENSE).
+Third-party libraries and assets, including bundled fonts, are subject to their own licenses.
+
 ## Feedback
 
 Bug reports and suggestions are welcome through [GitHub Issues](https://github.com/suzuha-takaki/RaTeQ-web/issues). Please add screenshot if it helps illustrate the issue.

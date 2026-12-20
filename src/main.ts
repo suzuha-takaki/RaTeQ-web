@@ -68,7 +68,11 @@ const field = (id: string) => el(id) as HTMLInputElement;
 const pressed = (id: string, on: boolean) =>
   el(id).setAttribute("aria-pressed", String(on));
 const hint = "Tab to render · Esc to leave the editor";
-const say = (message = hint) => (el("message").textContent = message);
+function say(message = hint, severity: "info" | "error" | "warning" = "info") {
+  const status = el("message");
+  status.textContent = message;
+  status.dataset.severity = severity;
+}
 const expand = el("expand");
 expand.hidden = false;
 expand.onclick = () => {
@@ -218,6 +222,8 @@ function controls() {
   const disabled = !prepared || pending || !form.checkValidity();
   for (const id of ["download", "copy"])
     (el(id) as HTMLButtonElement).disabled = disabled;
+  el("status").dataset.severity =
+    !pending && snapshot && snapshot.source !== source() ? "warning" : "info";
   el("status").textContent = pending
     ? "Rendering…"
     : snapshot && snapshot.source !== source()
@@ -253,7 +259,7 @@ function render(open: boolean) {
   pending = !!text.trim();
   controls();
   if (!pending) {
-    say("Enter a formula to render.");
+    say("Enter a formula to render.", "warning");
     return;
   }
   say();
@@ -298,7 +304,7 @@ worker.onmessage = async ({
     if (data.open && compact()) showPreview(true);
     refreshExport();
   } catch (error) {
-    if (data.id === revision) say(String(error));
+    if (data.id === revision) say(String(error), "error");
   } finally {
     if (url) URL.revokeObjectURL(url);
     if (data.id === revision) {
@@ -310,7 +316,7 @@ worker.onmessage = async ({
 worker.onerror = () => {
   pending = false;
   controls();
-  say("Renderer unavailable. Reload the page to retry.");
+  say("Renderer unavailable. Reload the page to retry.", "error");
 };
 const zoomInput = field("zoom");
 function setZoom(value: number) {
@@ -386,7 +392,7 @@ async function load(file: File) {
     showPreview(false);
     changed();
   } catch {
-    say("Open a UTF-8 text file.");
+    say("Open a UTF-8 text file.", "error");
   }
 }
 el("open").onclick = () => field("file").click();
@@ -423,7 +429,7 @@ function sidebar(open: boolean) {
   if (open) {
     field("output").value = stem() + "." + format.toLowerCase();
     controls();
-    if (!snapshot) say("Render a formula before exporting.");
+    if (!snapshot) say("Render a formula before exporting.", "warning");
   }
 }
 el("export").onclick = () => sidebar(Boolean(panel.hidden));
@@ -440,6 +446,7 @@ function clearExport() {
   proof.removeAttribute("src");
   proof.hidden = true;
   el("dimensions").textContent = "";
+  delete el("dimensions").dataset.severity;
 }
 function refreshExport() {
   const id = ++exportRevision;
@@ -449,6 +456,7 @@ function refreshExport() {
     clearExport();
     return;
   }
+  delete el("dimensions").dataset.severity;
   el("dimensions").textContent = "Preparing…";
   worker.postMessage({
     exporting: true,
@@ -494,6 +502,7 @@ async function finishExport(data: RenderResult) {
   } catch (error) {
     if (data.id === exportRevision) {
       clearExport();
+      el("dimensions").dataset.severity = "error";
       el("dimensions").textContent = String(error);
     }
   } finally {
@@ -589,7 +598,7 @@ form.onsubmit = async (e) => {
   try {
     download(prepared, name + "." + ext);
   } catch (error) {
-    say(String(error));
+    say(String(error), "error");
   }
 };
 el("copy").onclick = async () => {
@@ -602,7 +611,7 @@ el("copy").onclick = async () => {
     else await navigator.clipboard.writeText(await prepared.text());
     say("Copied");
   } catch {
-    say("Clipboard unavailable. Use Download instead.");
+    say("Clipboard unavailable. Use Download instead.", "warning");
   }
 };
 controls();
