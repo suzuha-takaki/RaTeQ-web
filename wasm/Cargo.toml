@@ -1,0 +1,12 @@
+[package]
+name = "rateq-web"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+rateq-core = { git = "https://github.com/suzuha-takaki/RaTeQ.git", rev = "89fcf515e91e813ac2cbbefaa1543e1fc3a07f3f" }
+wasm-bindgen = "=0.2.130"

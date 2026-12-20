@@ -1,0 +1,27 @@
+{
+  "name": "rateq-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "wasm": "cd wasm && cargo build --locked --release --target wasm32-unknown-unknown && PATH=./.tools/bin:$PATH wasm-bindgen --target web --out-dir pkg --out-name app target/wasm32-unknown-unknown/release/rateq_web.wasm",
+    "build": "pnpm wasm && tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/legacy-modes": "^6.5.5",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.3",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@lezer/highlight": "^1.2.5",
+    "lucide": "^1.94.0"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  }
+}

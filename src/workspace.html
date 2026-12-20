@@ -1,0 +1,218 @@
+<div class="panes">
+  <div id="workspace">
+    <nav class="tabs">
+      <button id="editTab" aria-pressed="true">Editor</button
+      ><button id="previewTab" aria-pressed="false">Preview</button>
+    </nav>
+    <section id="editPane">
+      <div class="bar">
+        <h2>Editor</h2>
+        <div class="actions">
+          <input
+            id="filename"
+            aria-label="Source filename"
+            spellcheck="false"
+            hidden
+          />
+          <button id="open" aria-label="Open source" title="Open source">
+            <i data-lucide="folder-open"></i><span>Open</span>
+          </button>
+          <input hidden type="file" id="file" />
+          <button id="save" aria-label="Save source" title="Save source">
+            <i data-lucide="save"></i><span>Save</span>
+          </button>
+        </div>
+      </div>
+      <div id="editor"></div>
+      <div class="editor-controls">
+        <button
+          id="wrap"
+          title="Wrap lines"
+          aria-label="Wrap lines"
+          aria-pressed="true"
+        >
+          <i data-lucide="wrap-text"></i><span>Wrap</span></button
+        ><button class="primary" id="render" title="Render (Tab)">
+          <i data-lucide="play"></i>Render
+        </button>
+      </div>
+    </section>
+    <div id="divider" title="Drag to resize"></div>
+    <section id="previewPane">
+      <div class="bar">
+        <h2>Preview</h2>
+        <div class="switch" aria-label="Rendering mode" role="group">
+          <button id="manual" aria-pressed="true">Manual</button
+          ><button id="live" aria-pressed="false">Live</button>
+        </div>
+        <span id="status" role="status"></span>
+        <div class="tools">
+          <div class="alignment" role="group" aria-label="Preview alignment">
+            <button
+              id="left"
+              aria-label="Align left"
+              title="Align left"
+              aria-pressed="true"
+            >
+              <i data-lucide="text-align-start"></i></button
+            ><button
+              id="center"
+              aria-label="Align center"
+              title="Align center"
+              aria-pressed="false"
+            >
+              <i data-lucide="text-align-center"></i></button
+            ><button
+              id="right"
+              aria-label="Align right"
+              title="Align right"
+              aria-pressed="false"
+            >
+              <i data-lucide="text-align-end"></i>
+            </button>
+          </div>
+          <div class="zoom">
+            <button id="minus" aria-label="Zoom out">
+              <i data-lucide="minus"></i></button
+            ><label class="percent"
+              ><input
+                id="zoom"
+                aria-label="Preview zoom percent"
+                inputmode="numeric"
+                value="100"
+                maxlength="3"
+              />%</label
+            ><button id="plus" aria-label="Zoom in">
+              <i data-lucide="plus"></i>
+            </button>
+          </div>
+          <button
+            id="export"
+            aria-expanded="false"
+            aria-controls="panel"
+            aria-label="Export"
+            title="Export"
+          >
+            <i data-lucide="share"></i><span>Export</span>
+          </button>
+        </div>
+      </div>
+      <div
+        id="canvas"
+        data-align="left"
+        tabindex="0"
+        aria-label="Equation preview"
+      >
+        <div id="empty">Press Tab or select Render to preview</div>
+        <img id="result" hidden alt="Rendered equation" />
+      </div>
+    </section>
+  </div>
+  <aside id="panel" hidden>
+    <div class="bar">
+      <h2>Export</h2>
+      <button id="close" aria-label="Close export">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <form id="options">
+      <div class="option-row">
+        <span id="format-label">Format</span>
+        <div class="switch" role="group" aria-labelledby="format-label">
+          <button type="button" id="svg" aria-pressed="true">SVG</button>
+          <button type="button" id="png" aria-pressed="false">PNG</button>
+        </div>
+      </div>
+      <div class="option-row">
+        <label for="size">Font size (px)</label>
+        <div class="stepper">
+          <input
+            id="size"
+            type="number"
+            required
+            min="1"
+            max="256"
+            value="32"
+          />
+          <button type="button" aria-label="Increase font size" id="size-up">
+            <i data-lucide="chevron-up"></i>
+          </button>
+          <button type="button" aria-label="Decrease font size" id="size-down">
+            <i data-lucide="chevron-down"></i>
+          </button>
+        </div>
+      </div>
+      <div class="option-row">
+        <label for="padding">Padding (px)</label>
+        <div class="stepper">
+          <input
+            id="padding"
+            type="number"
+            required
+            min="0"
+            max="256"
+            value="8"
+          />
+          <button type="button" aria-label="Increase padding" id="padding-up">
+            <i data-lucide="chevron-up"></i>
+          </button>
+          <button type="button" aria-label="Decrease padding" id="padding-down">
+            <i data-lucide="chevron-down"></i>
+          </button>
+        </div>
+      </div>
+      <label
+        >Equation color<input type="color" id="ink" value="#000000"
+      /></label>
+      <label
+        >Transparent<input id="transparent" type="checkbox" checked
+      /></label>
+      <label hidden
+        >Background<input type="color" id="paper" value="#ffffff"
+      /></label>
+      <label hidden
+        >Resolution<select id="scale">
+          <option value="1">1×</option>
+          <option value="2" selected>2×</option>
+          <option value="4">4×</option>
+        </select></label
+      >
+      <label>Filename<input id="output" /></label>
+    </form>
+    <div class="export-actions">
+      <button id="download" form="options" class="primary" type="submit">
+        Download SVG
+      </button>
+      <button
+        type="button"
+        id="copy"
+        title="Copy SVG source"
+        aria-label="Copy SVG source"
+      >
+        <i data-lucide="copy"></i>
+      </button>
+    </div>
+    <div class="export-preview">
+      <div>
+        <strong>Export preview</strong
+        ><small id="dimensions" role="status"></small>
+      </div>
+      <div class="proof">
+        <img id="export-image" alt="Exported equation" hidden />
+      </div>
+    </div>
+  </aside>
+</div>
+<div class="info">
+  <h1>RaTeQ</h1>
+  <span id="message" role="status"></span>
+  <button
+    id="expand"
+    hidden
+    aria-pressed="false"
+    aria-label="Expand workspace"
+    title="Expand workspace"
+  >
+    <i data-lucide="maximize-2"></i><i data-lucide="minimize-2"></i>
+  </button>
+</div>
