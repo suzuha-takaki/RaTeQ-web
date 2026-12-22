@@ -541,7 +541,11 @@ async function finishExport(data: RenderResult) {
   let url = "";
   try {
     if (data.error) throw data.error;
-    let svg = data.svg;
+    // RaTeX labels the pixel-sized viewBox dimensions in points.
+    // Keep the geometry and make one SVG unit equal one CSS pixel at 1×.
+    let svg = data.svg.replace(/<svg[^>]*>/, (tag) =>
+      tag.replace(/(\s(?:width|height)="[0-9.]+)pt"/g, '$1px"'),
+    );
     if (!field("transparent").checked) {
       const background = field("paper").value;
       svg = svg.replace(
