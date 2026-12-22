@@ -2,6 +2,7 @@ import "./style.css";
 import workspace from "./workspace.html?raw";
 import {
   EditorView,
+  drawSelection,
   keymap,
   lineNumbers,
   highlightActiveLine,
@@ -37,6 +38,8 @@ import {
   Minimize2,
   ChevronUp,
   ChevronDown,
+  Sun,
+  Moon,
   WrapText,
 } from "lucide";
 
@@ -60,6 +63,8 @@ createIcons({
     Minimize2,
     ChevronUp,
     ChevronDown,
+    Sun,
+    Moon,
     WrapText,
   },
 });
@@ -73,6 +78,30 @@ function say(message = hint, severity: "info" | "error" | "warning" = "info") {
   status.textContent = message;
   status.dataset.severity = severity;
 }
+const theme = el("workspaceTheme");
+const themeKey = "rateq.theme";
+function setTheme(light: boolean) {
+  root.dataset.workspaceTheme = light ? "light" : "dark";
+  theme.title = light
+    ? "Switch RaTeQ to dark mode"
+    : "Switch RaTeQ to light mode";
+  theme.setAttribute("aria-label", theme.title);
+}
+let lightMode = false;
+try {
+  lightMode = localStorage.getItem(themeKey) === "light";
+} catch {
+  // Storage can be disabled.
+}
+setTheme(lightMode);
+theme.onclick = () => {
+  setTheme(root.dataset.workspaceTheme === "dark");
+  try {
+    localStorage.setItem(themeKey, root.dataset.workspaceTheme!);
+  } catch {
+    // Keep the selection for this page even without storage.
+  }
+};
 const expand = el("expand");
 expand.hidden = false;
 expand.onclick = () => {
@@ -91,7 +120,7 @@ const worker = new Worker(new URL("./worker.ts", import.meta.url), {
 });
 const wrapping = new Compartment();
 let wrap = true,
-  live = false,
+  live = true,
   zoom = 100,
   timer = 0,
   revision = 0,
@@ -154,6 +183,7 @@ divider.onpointermove = (e) => {
 
 const extensions = [
   lineNumbers(),
+  drawSelection(),
   history(),
   highlightActiveLine(),
   highlightActiveLineGutter(),
@@ -266,6 +296,18 @@ function render(open: boolean) {
   worker.postMessage({ id, source: text, open });
 }
 
+// Increase intrinsic resolution for apps that rasterize dropped SVGs.
+// Preserve the viewBox and compensate in setZoom for the on-screen preview.
+const previewScale = 4;
+function previewSvg(svg: string) {
+  return svg.replace(/<svg[^>]*>/, (tag) =>
+    tag.replace(
+      /(width|height)="([0-9.]+)pt"/g,
+      (_, axis, value) => `${axis}="${Number(value) * previewScale}pt"`,
+    ),
+  );
+}
+
 type RenderResult = {
   id: number;
   source: string;
@@ -288,7 +330,7 @@ worker.onmessage = async ({
   let url = "";
   try {
     if (data.error) throw data.error;
-    url = svgUrl(data.svg);
+    url = svgUrl(previewSvg(data.svg));
     const image = new Image();
     image.src = url;
     await image.decode();
@@ -324,8 +366,9 @@ function setZoom(value: number) {
     ? Math.max(10, Math.min(500, Math.round(value)))
     : zoom;
   zoomInput.value = String(zoom);
-  // At 100%, the 32 px preview font is displayed at 16 CSS pixels.
-  if (snapshot) result.style.width = (result.naturalWidth * zoom) / 200 + "px";
+  if (snapshot)
+    result.style.width =
+      (result.naturalWidth * zoom) / (200 * previewScale) + "px";
 }
 el("minus").onclick = () => setZoom(zoom - 10);
 el("plus").onclick = () => setZoom(zoom + 10);
@@ -435,8 +478,34 @@ function sidebar(open: boolean) {
 el("export").onclick = () => sidebar(Boolean(panel.hidden));
 el("close").onclick = () => sidebar(false);
 const png = () => format === "PNG";
-const scale = () => (png() ? +field("scale").value : 1);
+const slider = field("quality");
+const scale = () => (png() ? slider.valueAsNumber : 1);
+function syncResolution() {
+  el("resolution").hidden = !png();
+  const multiplier = scale() + "×";
+  slider.setAttribute("aria-valuetext", multiplier);
+  el("multiplier").textContent = multiplier;
+}
 const proof = el("export-image") as HTMLImageElement;
+// Compare contrast against the less favorable tile in each checkerboard.
+function luminance(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function updateCheckerboard() {
+  proof.classList.toggle("transparent", field("transparent").checked);
+  const color = field(field("transparent").checked ? "ink" : "paper").value;
+  const value = luminance(color) + 0.05;
+  const lightContrast = (luminance("#e0e0e0") + 0.05) / value;
+  const darkContrast = value / (luminance("#505050") + 0.05);
+  proof.parentElement!.classList.toggle(
+    "dark-checks",
+    darkContrast > lightContrast,
+  );
+}
 let exportRevision = 0;
 let prepared: Blob | undefined;
 function clearExport() {
@@ -495,6 +564,7 @@ async function finishExport(data: RenderResult) {
     const blob = png() ? await rasterize(image, w, h) : vector;
     if (data.id !== exportRevision) return;
     if (proof.src) URL.revokeObjectURL(proof.src);
+    updateCheckerboard();
     prepared = blob;
     proof.src = URL.createObjectURL(blob);
     proof.hidden = false;
@@ -519,23 +589,27 @@ for (const choice of ["SVG", "PNG"]) {
       field("output").value.replace(/\.(png|svg)$/i, "") +
       "." +
       format.toLowerCase();
-    field("scale").parentElement!.hidden = !png();
+    syncResolution();
     el("copy").title = png() ? "Copy PNG" : "Copy SVG source";
     el("copy").setAttribute("aria-label", el("copy").title);
     el("download").textContent = "Download " + format;
     refreshExport();
   };
 }
-function stepper(id: string, steps: number[]) {
+function stepper(id: string, steps?: number[]) {
   const input = field(id);
   function step(up: boolean) {
     const current = input.valueAsNumber;
-    const choices = up ? steps : [...steps].reverse();
-    input.valueAsNumber =
-      choices.find((n) => (up ? n > current : n < current)) ??
-      (Number.isNaN(current)
-        ? Number(input.defaultValue)
-        : choices[choices.length - 1]);
+    if (Number.isNaN(current)) input.value = input.defaultValue;
+    else if (!steps) {
+      if (up) input.stepUp();
+      else input.stepDown();
+    } else {
+      const choices = up ? steps : [...steps].reverse();
+      input.valueAsNumber =
+        choices.find((n) => (up ? n > current : n < current)) ??
+        choices[choices.length - 1];
+    }
     input.dispatchEvent(new Event("input", { bubbles: true }));
   }
   el(id + "-up").onclick = () => step(true);
@@ -551,25 +625,14 @@ function stepper(id: string, steps: number[]) {
     }
   };
 }
-stepper(
-  "size",
-  [
-    1, 4, 6, 8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 40, 48, 56,
-    64, 72, 96, 120, 144, 192, 256,
-  ],
-);
+stepper("size");
 stepper(
   "padding",
   [0, 2, 4, 6, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96, 128, 160, 192, 256],
 );
 form.oninput = (e) => {
   const id = (e.target as HTMLElement).id;
-  const hex = field("ink").value;
-  const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  root.style.setProperty(
-    "--proof-paper",
-    rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114 > 150 ? "#000" : "#fff",
-  );
+  if (id === "quality") syncResolution();
   field("paper").parentElement!.hidden = field("transparent").checked;
 
   if (id !== "output") refreshExport();

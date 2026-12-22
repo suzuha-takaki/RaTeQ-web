@@ -32,7 +32,7 @@
           aria-pressed="true"
         >
           <i data-lucide="wrap-text"></i><span>Wrap</span></button
-        ><button class="primary" id="render" title="Render (Tab)">
+        ><button class="primary" id="render" hidden title="Render (Tab)">
           <i data-lucide="play"></i>Render
         </button>
       </div>
@@ -42,8 +42,8 @@
       <div class="bar">
         <h2>Preview</h2>
         <div class="switch" aria-label="Rendering mode" role="group">
-          <button id="manual" aria-pressed="true">Manual</button
-          ><button id="live" aria-pressed="false">Live</button>
+          <button id="live" aria-pressed="true">Live</button
+          ><button id="manual" aria-pressed="false">Manual</button>
         </div>
         <span id="status" role="status"></span>
         <div class="tools">
@@ -103,7 +103,7 @@
         tabindex="0"
         aria-label="Equation preview"
       >
-        <div id="empty">Press Tab or select Render to preview</div>
+        <div id="empty">Start typing to preview</div>
         <img id="result" hidden alt="Rendered equation" />
       </div>
     </section>
@@ -124,16 +124,18 @@
         </div>
       </div>
       <div class="option-row">
-        <label for="size">Font size (px)</label>
+        <label for="size">Font size</label>
         <div class="stepper">
           <input
             id="size"
+            aria-describedby="size-unit"
             type="number"
             required
             min="1"
-            max="256"
+            max="1024"
             value="32"
           />
+          <span id="size-unit">px</span>
           <button type="button" aria-label="Increase font size" id="size-up">
             <i data-lucide="chevron-up"></i>
           </button>
@@ -143,22 +145,30 @@
         </div>
       </div>
       <div class="option-row">
-        <label for="padding">Padding (px)</label>
+        <label for="padding">Padding</label>
         <div class="stepper">
           <input
             id="padding"
+            aria-describedby="padding-unit"
             type="number"
             required
             min="0"
             max="256"
             value="8"
           />
+          <span id="padding-unit">px</span>
           <button type="button" aria-label="Increase padding" id="padding-up">
             <i data-lucide="chevron-up"></i>
           </button>
           <button type="button" aria-label="Decrease padding" id="padding-down">
             <i data-lucide="chevron-down"></i>
           </button>
+        </div>
+      </div>
+      <div id="resolution" hidden>
+        <label for="quality">Resolution <span id="multiplier">2×</span></label>
+        <div>
+          Low<input type="range" id="quality" min="1" max="64" value="2" />High
         </div>
       </div>
       <label
@@ -170,13 +180,6 @@
       <label hidden
         >Background<input type="color" id="paper" value="#ffffff"
       /></label>
-      <label hidden
-        >Resolution<select id="scale">
-          <option value="1">1×</option>
-          <option value="2" selected>2×</option>
-          <option value="4">4×</option>
-        </select></label
-      >
       <label>Filename<input id="output" /></label>
     </form>
     <div class="export-actions">
@@ -206,6 +209,9 @@
 <div class="info">
   <h1>RaTeQ</h1>
   <span id="message" role="status"></span>
+  <button id="workspaceTheme">
+    <i data-lucide="sun"></i><i data-lucide="moon"></i>
+  </button>
   <button
     id="expand"
     hidden

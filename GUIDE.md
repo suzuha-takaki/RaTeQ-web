@@ -2,7 +2,7 @@
 
 ## UI
 
-RaTeQ Web starts with an empty Editor, **Manual** rendering and **Wrap** enabled.
+RaTeQ Web starts with an empty Editor, **Live** rendering and **Wrap** enabled.
 
 When the Editor and Preview are visible together, drag the divider to resize them. If there is too little vertical space for both, use the **Editor** and **Preview** tabs. The expand button at the bottom right hides the website header and footer. Press it again to restore them.
 
@@ -59,13 +59,13 @@ Select **Export** in Preview. The export preview at the bottom of the panel show
 | Setting | Default | Options |
 |---|---|---|
 | Format | SVG | SVG or PNG |
-| Font size | 32 px | 1–256 px |
+| Font size | 32 px | 1–1024 px |
 | Padding | 8 px | 0–256 px |
 | Equation color | Black | Choose the default foreground color |
 | Transparent | On | Turn off to choose a background color |
-| Resolution | 2× | PNG only, 1×, 2× or 4× |
+| Resolution | 2× | PNG only, 1× through 64× in whole steps |
 
-Use the arrows for preset sizes or enter an integer directly. At 2×, PNG doubles both dimensions of the 1× image.
+Font size arrows change the value by 1 px. Padding arrows cycle through preset values. You can also type an integer directly. PNG exports are limited to 16 million pixels total and 16,384 pixels per side. At 2×, PNG doubles both dimensions of the 1× image.
 
 Choose **Download SVG** or **Download PNG** to save the file. The copy button copies SVG source as text or PNG as an image.
 
